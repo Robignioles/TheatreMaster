@@ -835,7 +835,10 @@ dl.roles dd { margin: 0; color: var(--muted); font-size: 15px; }
             try { localStorage.setItem("tm-email", v); } catch (e2) { /* stockage indisponible */ }
             msg.textContent = "Lien envoyé à " + v + ". Ouvre l’e-mail sur cet appareil et clique sur le lien. Pense à regarder dans les courriers indésirables.";
           });
-      p.catch(function () { msg.textContent = "Impossible d’envoyer ou de valider le lien. Vérifie l’adresse et réessaie."; })
+      p.catch(function (error) {
+  console.error("Erreur Firebase :", error);
+  msg.textContent = "Erreur : " + error.code + " — " + error.message;
+})
         .then(function () { btn.disabled = false; });
     });
     $("main").replaceChildren(form);
