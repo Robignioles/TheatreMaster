@@ -831,7 +831,7 @@ dl.roles dd { margin: 0; color: var(--muted); font-size: 15px; }
       var auth = firebase.auth();
       var p = opts.finish
         ? auth.signInWithEmailLink(v, location.href).then(function () { history.replaceState(null, "", location.pathname); })
-        : auth.sendSignInLinkToEmail(v, { url: location.origin + location.pathname, handleCodeInApp: true }).then(function () {
+        : : auth.sendSignInLinkToEmail(v, { url: "https://robignioles.github.io/TheatreMaster/", handleCodeInApp: true }).then(function () {
             try { localStorage.setItem("tm-email", v); } catch (e2) { /* stockage indisponible */ }
             msg.textContent = "Lien envoyé à " + v + ". Ouvre l’e-mail sur cet appareil et clique sur le lien. Pense à regarder dans les courriers indésirables.";
           });
