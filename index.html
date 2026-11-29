@@ -812,37 +812,133 @@ dl.roles dd { margin: 0; color: var(--muted); font-size: 15px; }
   }
 
   var finishing = false, started = false;
-  function showLogin(opts) {
-    opts = opts || {};
-    $("switch").hidden = true;
-    var saved = "";
-    try { saved = localStorage.getItem("tm-email") || ""; } catch (e) { /* stockage indisponible */ }
-    var email = h("input", { id: "login-email", type: "email", autocomplete: "email", placeholder: "ton.adresse@exemple.fr", value: opts.finish ? saved : "" });
-    var btn = h("button", { type: "submit", class: "btn", text: opts.finish ? "Confirmer et entrer" : "Recevoir mon lien de connexion" });
-    var msg = h("p", { class: "muted", "aria-live": "polite" });
-    var form = h("form", { class: "panel login", novalidate: true }, h("h2", { text: "Connexion" }),
-      h("p", { class: "lede", text: opts.finish ? "Confirme l’adresse e-mail qui a reçu le lien." : "Entre ton adresse e-mail. Tu recevras un lien pour entrer, sans mot de passe." }),
-      h("div", { class: "field" }, h("label", { for: "login-email", text: "Adresse e-mail" }), email), btn, msg);
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var v = email.value.trim();
-      if (!v) { email.focus(); return; }
-      btn.disabled = true; msg.textContent = "";
-      var auth = firebase.auth();
-      var p = opts.finish
-        ? auth.signInWithEmailLink(v, location.href).then(function () { history.replaceState(null, "", location.pathname); })
-        : : auth.sendSignInLinkToEmail(v, { url: "https://robignioles.github.io/TheatreMaster/", handleCodeInApp: true }).then(function () {
-            try { localStorage.setItem("tm-email", v); } catch (e2) { /* stockage indisponible */ }
-            msg.textContent = "Lien envoyé à " + v + ". Ouvre l’e-mail sur cet appareil et clique sur le lien. Pense à regarder dans les courriers indésirables.";
-          });
-      p.catch(function (error) {
-  console.error("Erreur Firebase :", error);
-  msg.textContent = "Erreur : " + error.code + " — " + error.message;
-})
-        .then(function () { btn.disabled = false; });
+  
+function showLogin() {
+  $("switch").hidden = true;
+
+  var email = h("input", {
+    id: "login-email",
+    type: "email",
+    autocomplete: "email",
+    placeholder: "ton.adresse@exemple.fr"
+  });
+
+  var password = h("input", {
+    id: "login-password",
+    type: "password",
+    autocomplete: "current-password",
+    placeholder: "Mot de passe"
+  });
+
+  var btn = h("button", {
+    type: "submit",
+    class: "btn",
+    text: "Se connecter"
+  });
+
+  var create = h("button", {
+    type: "button",
+    class: "btn ghost",
+    text: "Créer un compte"
+  });
+
+  var reset = h("button", {
+    type: "button",
+    class: "linkbtn",
+    text: "Mot de passe oublié ?"
+  });
+
+  var msg = h("p", {
+    class: "muted",
+    "aria-live": "polite"
+  });
+
+  var form = h("form", {
+    class: "panel login",
+    novalidate: true
+  },
+    h("h2", { text: "Connexion" }),
+    h("p", {
+      class: "lede",
+      text: "Connecte-toi à ThéâtreMaster avec ton adresse e-mail et ton mot de passe."
+    }),
+    h("div", { class: "field" },
+      h("label", { for: "login-email", text: "Adresse e-mail" }),
+      email
+    ),
+    h("div", { class: "field" },
+      h("label", { for: "login-password", text: "Mot de passe" }),
+      password
+    ),
+    btn,
+    create,
+    reset,
+    msg
+  );
+
+  function run(action) {
+    var mail = email.value.trim();
+    var pass = password.value;
+
+    if (!mail) {
+      msg.textContent = "Entre ton adresse e-mail.";
+      email.focus();
+      return;
+    }
+
+    if (action !== "reset" && !pass) {
+      msg.textContent = "Entre ton mot de passe.";
+      password.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    create.disabled = true;
+    reset.disabled = true;
+    msg.textContent = "Chargement...";
+
+    var auth = firebase.auth();
+    var request;
+
+    if (action === "login") {
+      request = auth.signInWithEmailAndPassword(mail, pass);
+    } else if (action === "create") {
+      request = auth.createUserWithEmailAndPassword(mail, pass);
+    } else {
+      request = auth.sendPasswordResetEmail(mail);
+    }
+
+    request.then(function () {
+      if (action === "reset") {
+        msg.textContent = "E-mail de réinitialisation envoyé. Vérifie ta boîte mail.";
+      } else {
+        msg.textContent = "Connexion réussie !";
+      }
+    }).catch(function (error) {
+      console.error("Erreur Firebase :", error);
+      msg.textContent = "Erreur : " + error.code + " — " + error.message;
+    }).then(function () {
+      btn.disabled = false;
+      create.disabled = false;
+      reset.disabled = false;
     });
-    $("main").replaceChildren(form);
   }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    run("login");
+  });
+
+  create.addEventListener("click", function () {
+    run("create");
+  });
+
+  reset.addEventListener("click", function () {
+    run("reset");
+  });
+
+  $("main").replaceChildren(form);
+}
 
   function start(u) {
     started = true;
@@ -878,14 +974,7 @@ dl.roles dd { margin: 0; color: var(--muted); font-size: 15px; }
     var auth = firebase.auth();
     db = firebase.firestore();
     $("logout").addEventListener("click", function () { auth.signOut(); });
-    if (auth.isSignInWithEmailLink(location.href)) {
-      finishing = true;
-      var savedMail = "";
-      try { savedMail = localStorage.getItem("tm-email") || ""; } catch (e) { /* stockage indisponible */ }
-      if (savedMail) {
-        auth.signInWithEmailLink(savedMail, location.href).then(function () { history.replaceState(null, "", location.pathname); }).catch(function () { showLogin({ finish: true }); });
-      } else showLogin({ finish: true });
-    }
+
     auth.onAuthStateChanged(function (u) {
       if (u) { if (!started) start(u); return; }
       if (started) { location.reload(); return; }
