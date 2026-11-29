@@ -353,9 +353,10 @@ dl.roles dd { margin: 0; color: var(--muted); font-size: 15px; }
       Promise.resolve().then(function () { return spec.save(vals, editId); }).then(function () {
         toast(editId ? "Modifications enregistrées" : (spec.doneLabel || "Ajouté"));
         if (spec.keepOpen) { dirty = false; cancel.hidden = true; } else reset();
-      }).catch(function () {
-        toast("Enregistrement impossible. Vérifie ta connexion et réessaie.", true);
-      }).then(function () { submit.disabled = false; });
+      }).catch(function (error) {
+  console.error("Erreur enregistrement :", error);
+  toast("Erreur : " + error.code + " — " + error.message, true);
+}).then(function () { submit.disabled = false; });
     });
     fill(null);
     return {
